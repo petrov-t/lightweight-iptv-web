@@ -1,0 +1,69 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0f172a; color: #f8fafc; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+.top-bar { height: 60px; background: #1e293b; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; border-bottom: 1px solid #334155; }
+.top-bar h1 { font-size: 1.1rem; font-weight: 600; }
+.top-controls select { padding: 6px 12px; background: #0f172a; color: #f8fafc; border: 1px solid #475569; border-radius: 4px; font-size: 0.9rem; }
+
+.main-container { display: flex; flex: 1; height: calc(100vh - 60px); }
+
+.left-panel { width: 340px; background: #1e293b; border-right: 1px solid #334155; display: flex; flex-direction: column; padding: 15px; }
+
+/* Tabs */
+.panel-tabs { display: flex; gap: 8px; margin-bottom: 10px; }
+.tab-btn { flex: 1; background: #0f172a; color: #94a3b8; border: 1px solid #475569; padding: 6px; border-radius: 4px; cursor: pointer; font-size: 0.85rem; font-weight: 500; }
+.tab-btn.active { background: #3b82f6; color: white; border-color: #3b82f6; }
+
+#channel-search { width: 100%; background: #0f172a; color: #f8fafc; border: 1px solid #475569; border-radius: 4px; padding: 8px; font-size: 0.9rem; outline: none; margin-bottom: 10px; }
+#channel-search::placeholder { color: #64748b; }
+
+/* Custom Channel List */
+.channel-list-wrap { flex: 1; overflow-y: auto; background: #0f172a; border: 1px solid #475569; border-radius: 4px; }
+#channel-list { list-style: none; padding: 0; }
+.channel-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-bottom: 1px solid #1e293b; cursor: pointer; font-size: 0.9rem; }
+.channel-item:hover { background: #1e293b; }
+.channel-item.active { background: #3b82f6; color: white; }
+.channel-title { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-right: 10px; }
+
+/* Star Button */
+.star-btn { background: none; border: none; font-size: 1.1rem; cursor: pointer; padding: 2px; color: #475569; transition: transform 0.1s ease; }
+.star-btn.starred { color: #f59e0b; }
+.star-btn:hover { transform: scale(1.15); }
+
+/* Backup Controls */
+.backup-controls { display: flex; gap: 8px; margin-top: 12px; }
+.secondary-btn { flex: 1; text-align: center; background: #334155; color: #f8fafc; border: 1px solid #475569; padding: 6px; border-radius: 4px; font-size: 0.8rem; cursor: pointer; text-decoration: none; display: inline-block; }
+.secondary-btn:hover { background: #475569; }
+
+.player-panel { flex: 1; display: flex; flex-direction: column; padding: 25px; justify-content: center; align-items: center; background: #0b0f19; }
+.video-container { width: 100%; max-width: 960px; aspect-ratio: 16/9; background: #000; border-radius: 8px; overflow: hidden; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5); }
+#player { width: 100%; height: 100%; }
+.channel-info { margin-top: 15px; font-size: 0.95rem; color: #94a3b8; }
+/* Responsive Mobile & Tablet Layout Adjustments */
+@media (max-width: 768px) {
+    body {
+        height: auto;
+        overflow: auto;
+    }
+
+    .main-container {
+        flex-direction: column;
+        height: auto;
+    }
+
+    .left-panel {
+        width: 100%;
+        height: 350px; /* Fixed height scrollable area for channels on mobile */
+        border-right: none;
+        border-bottom: 1px solid #334155;
+    }
+
+    .player-panel {
+        padding: 15px;
+        min-height: 300px;
+    }
+
+    .video-container {
+        max-width: 100%;
+    }
+}

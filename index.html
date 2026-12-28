@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <!-- SEO & Metadata -->
+    <title>TV channels player/streamer — International Web IPTV Player</title>
+    <meta name="description" content="A lightweight cross-browser web player for international TV channels with bilingual support, persistent cross-playlist favorites, and HLS streaming.">
+    
+    <link rel="canonical" href="https://YOUR-USERNAME.github.io/YOUR-REPO-NAME/">
+
+    <meta property="og:locale" content="bg_BG">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="TV channels player/streamer">
+    <meta property="og:description" content="Watch international TV channels directly in your browser with multi-language audio track selection.">
+    <meta property="og:url" content="https://YOUR-USERNAME.github.io/YOUR-REPO-NAME/">
+
+    <link rel="preconnect" href="https://cdn.plyr.io" crossorigin>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "TV channels player/streamer",
+      "inLanguage": ["bg", "de", "tr", "el", "ro", "sr", "en"],
+      "operatingSystem": "All modern browsers",
+      "applicationCategory": "MultimediaApplication",
+      "description": "Lightweight client-side IPTV web player using Hls.js and Plyr."
+    }
+    </script>
+
+    <link rel="stylesheet" href="https://cdn.plyr.io/3.7.8/plyr.css" />
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <!-- Top Always-Open Bar -->
+    <header class="top-bar">
+        <h1>TV channels player/streamer</h1>
+        <div class="top-controls">
+            <label for="playlist-file">Playlist:</label>
+            <select id="playlist-file">
+                <option value="bulgarski_cleaned.m3u" selected>Български</option>
+                <option value="nemski_cleaned.m3u">Немски</option>
+                <option value="turski_cleaned.m3u">Турски</option>
+                <option value="grucki_cleaned.m3u">Гръцки</option>
+                <option value="rumanski_cleaned.m3u">Румънски</option>
+                <option value="srubski_cleaned.m3u">Сръбски</option>
+            </select>
+            <!-- Language Switcher -->
+            <label for="lang-select" style="margin-left: 10px;">Lang:</label>
+            <select id="lang-select">
+                <option value="bg" selected>Български</option>
+                <option value="en">English</option>
+            </select>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <div class="main-container">
+        <!-- Left Panel -->
+        <aside class="left-panel">
+            <div class="panel-tabs">
+                <button id="tab-all" class="tab-btn active">All Channels</button>
+                <button id="tab-favs" class="tab-btn">Favorites ⭐</button>
+            </div>
+            
+            <input type="text" id="channel-search" placeholder="Search channels..." />
+            
+            <div class="channel-list-wrap">
+                <ul id="channel-list">
+                    <!-- Populated dynamically via JS -->
+                </ul>
+            </div>
+
+            <!-- Export / Import Backup Controls -->
+            <div class="backup-controls">
+                <button id="btn-export" class="secondary-btn" title="Save favorites backup file">Export Favs</button>
+                <label for="file-import" class="secondary-btn file-label">Import Favs</label>
+                <input type="file" id="file-import" accept=".json" style="display: none;" />
+            </div>
+        </aside>
+
+        <!-- Center Panel: Video Player -->
+        <main class="player-panel">
+            <div class="video-container">
+                <video id="player" controls crossorigin playsinline></video>
+            </div>
+            <div id="channel-info" class="channel-info">Select a channel to begin testing.</div>
+        </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.7/dist/hls.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/plyr@3.7.8/dist/plyr.min.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
