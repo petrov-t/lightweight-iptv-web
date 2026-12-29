@@ -33,6 +33,43 @@
 
     <link rel="stylesheet" href="https://cdn.plyr.io/3.7.8/plyr.css" />
     <link rel="stylesheet" href="css/style.css">
+    <style>
+        /* Welcome / Informational Overlay for Empty Player State */
+        .welcome-overlay {
+            padding: 30px;
+            max-width: 700px;
+            margin: 0 auto;
+            text-align: left;
+            background: #1e1e2f;
+            color: #e0e0e0;
+            border-radius: 8px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            font-family: inherit;
+        }
+        .welcome-overlay h2 {
+            color: #ffffff;
+            margin-top: 0;
+            font-size: 1.4rem;
+            border-bottom: 1px solid #33334d;
+            padding-bottom: 10px;
+        }
+        .welcome-overlay p, .welcome-overlay li {
+            font-size: 0.95rem;
+            line-height: 1.5;
+            color: #b0b0c0;
+        }
+        .welcome-overlay ul {
+            padding-left: 20px;
+            margin: 10px 0;
+        }
+        .legal-notice {
+            font-size: 0.82rem;
+            color: #8c8c9e;
+            border-left: 3px solid #4a4ae2;
+            padding-left: 12px;
+            margin-top: 15px;
+        }
+    </style>
 </head>
 <body>
     <!-- Top Always-Open Bar -->
@@ -47,6 +84,14 @@
                 <option value="grucki_cleaned.m3u">Гръцки</option>
                 <option value="rumanski_cleaned.m3u">Румънски</option>
                 <option value="srubski_cleaned.m3u">Сръбски</option>
+                <option value="eur_cleaned.m3u">Европейски (EUR)</option>
+                <option value="">---</option>
+                <option value="muzik_cleaned.m3u">Музикални</option>
+                <option value="filmi_cleaned.m3u">Филмови</option>
+                <option value="seriali_cleaned.m3u">Сериали</option>
+                <option value="dokumentalni_cleaned.m3u">Документални</option>
+                <option value="nauka_cleaned.m3u">Научни</option>
+                <option value="eur_cleaned.m3u">EUmixed</option>
             </select>
             <!-- Language Switcher -->
             <label for="lang-select" style="margin-left: 10px;">Lang:</label>
@@ -82,17 +127,46 @@
             </div>
         </aside>
 
-        <!-- Center Panel: Video Player -->
+        <!-- Center Panel: Video Player & Informational Welcome State -->
         <main class="player-panel">
             <div class="video-container">
-                <video id="player" controls crossorigin playsinline></video>
+                <video id="player" controls crossorigin playsinline style="display: none;"></video>
+                
+                <!-- Initial Informational / Legal View when no channel is playing -->
+                <div id="welcome-info-screen" class="welcome-overlay">
+                    <h2>International Web IPTV Player & AI Stream Portal</h2>
+                    <p>Welcome! Please select a channel from the left panel to begin streaming. This web application operates entirely client-side, utilizing advanced automated scripts and AI models to parse, validate, and structure readily shared public stream links from across the internet.</p>
+                    
+                    <p><strong>Playlist Capabilities & Features:</strong></p>
+                    <ul>
+                        <li>Automated multi-source synchronization and HTTPS stream validation.</li>
+                        <li>Client-side HLS playback powered by Hls.js and Plyr.</li>
+                        <li>Persistent local favorites management with backup export/import tools.</li>
+                    </ul>
+
+                    <div class="legal-notice">
+                        <strong>EU Legal & Copyright Disclaimer:</strong><br>
+                        No video files, media content, or copyrighted streams are hosted, stored, or distributed on GitHub Pages or this repository. This project merely indexes and parses publicly available open links shared openly on the internet. Under EU e-Commerce directives and general linking precedents, hypertext linking and indexing do not constitute direct copyright infringement as no copies are reproduced on this server. DMCA or removal requests regarding stream contents should be directed to the third-party web hosts actually hosting the media streams.
+                    </div>
+                </div>
             </div>
-            <div id="channel-info" class="channel-info">Select a channel to begin testing.</div>
+            <div id="channel-info" class="channel-info">Изберете канал от списъка вляво, за да стартирате предаването.</div>
         </main>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.7/dist/hls.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/plyr@3.7.8/dist/plyr.min.js"></script>
     <script src="js/app.js"></script>
+    <script>
+        // Optional helper snippet to toggle the welcome screen visibility when a channel starts playing
+        const originalVideoTag = document.getElementById('player');
+        const welcomeScreen = document.getElementById('welcome-info-screen');
+        
+        // Observer or event hook example if your app.js uses standard play events:
+        originalVideoTag.addEventListener('play', () => {
+            originalVideoTag.style.display = 'block';
+            if (welcomeScreen) welcomeScreen.style.display = 'none';
+        });
+    </script>
 </body>
 </html>
