@@ -91,7 +91,6 @@
                 <option value="seriali_cleaned.m3u">Сериали</option>
                 <option value="dokumentalni_cleaned.m3u">Документални</option>
                 <option value="nauka_cleaned.m3u">Научни</option>
-                <option value="eur_cleaned.m3u">EUmixed</option>
             </select>
             <!-- Language Switcher -->
             <label for="lang-select" style="margin-left: 10px;">Lang:</label>
@@ -167,6 +166,20 @@
             originalVideoTag.style.display = 'block';
             if (welcomeScreen) welcomeScreen.style.display = 'none';
         });
+    </script>
+    <script>
+        // Automatically load playlist update metadata and mark dropdown options with an arrow
+        fetch('playlists_meta.json')
+            .then(response => response.json())
+            .then(meta => {
+                const selectEl = document.getElementById('playlist-file');
+                for (let option of selectEl.options) {
+                    if (meta[option.value] === true) {
+                        option.text += " ➔ 🔄 Updated";
+                    }
+                }
+            })
+            .catch(err => console.log("No metadata found yet (first run)."));
     </script>
 </body>
 </html>

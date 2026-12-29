@@ -1,0 +1,35 @@
+name: Auto-Clean IPTV Playlists
+
+on:
+  schedule:
+    # Runs every Monday and Thursday at 00:00 UTC
+    - cron: '0 0 * * 1,4'
+  workflow_dispatch: # Allows manual trigger from GitHub website anytime
+
+jobs:
+  update-playlists:
+    runs-on: ubuntu-latest
+
+    # Grants the workflow read/write permission to commit and push back to your repo
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Run IPTV cleaning script
+        run: |
+          python update_playlists.py
+
+      - name: Commit and push changes if playlists updated
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add *_cleaned.m3u playlists_meta.json
+          git diff --staged --quiet || (git commit -m "Auto-update cleaned IPTV playlists & metadata [skip ci]" && git push)

@@ -1,0 +1,262 @@
+import os
+import json
+import urllib.request
+import urllib.error
+import tempfile
+from concurrent.futures import ThreadPoolExecutor, as_completed
+
+# Full Multi-Source Playlist Configuration
+PLAYLISTS = [
+    {
+        'sources': [
+            'https://raw.githubusercontent.com/iptv-org/iptv/master/streams/bg.m3u',
+            'https://iptv-org.github.io/iptv/languages/bul.m3u'
+        ],
+        'cleaned_file': 'bulgarski_cleaned.m3u'
+    },
+    {
+        'sources': [
+            'https://raw.githubusercontent.com/iptv-org/iptv/master/streams/de.m3u',
+            'https://iptv-org.github.io/iptv/languages/deu.m3u'
+        ],
+        'cleaned_file': 'nemski_cleaned.m3u'
+    },
+    {
+        'sources': [
+            'https://raw.githubusercontent.com/iptv-org/iptv/master/streams/tr.m3u',
+            'https://iptv-org.github.io/iptv/languages/tur.m3u'
+        ],
+        'cleaned_file': 'turski_cleaned.m3u'
+    },
+    {
+        'sources': [
+            'https://raw.githubusercontent.com/iptv-org/iptv/master/streams/gr.m3u',
+            'https://iptv-org.github.io/iptv/languages/ell.m3u'
+        ],
+        'cleaned_file': 'grucki_cleaned.m3u'
+    },
+    {
+        'sources': [
+            'https://raw.githubusercontent.com/iptv-org/iptv/master/streams/ro.m3u',
+            'https://iptv-org.github.io/iptv/languages/ron.m3u'
+        ],
+        'cleaned_file': 'rumanski_cleaned.m3u'
+    },
+    {
+        'sources': [
+            'https://iptv-org.github.io/iptv/languages/srp.m3u'
+        ],
+        'cleaned_file': 'srubski_cleaned.m3u'
+    },
+    {
+        'sources': [
+            'https://iptv-org.github.io/iptv/regions/eur.m3u'
+        ],
+        'cleaned_file': 'eur_cleaned.m3u'
+    },
+    {
+        'sources': [
+            'https://iptv-org.github.io/iptv/categories/music.m3u'
+        ],
+        'cleaned_file': 'muzik_cleaned.m3u'
+    },
+    {
+        'sources': [
+            'https://iptv-org.github.io/iptv/categories/movies.m3u'
+        ],
+        'cleaned_file': 'filmi_cleaned.m3u'
+    },
+    {
+        'sources': [
+            'https://iptv-org.github.io/iptv/categories/series.m3u'
+        ],
+        'cleaned_file': 'seriali_cleaned.m3u'
+    },
+    {
+        'sources': [
+            'https://iptv-org.github.io/iptv/categories/documentary.m3u'
+        ],
+        'cleaned_file': 'dokumentalni_cleaned.m3u'
+    },
+    {
+        'sources': [
+            'https://iptv-org.github.io/iptv/categories/science.m3u'
+        ],
+        'cleaned_file': 'nauka_cleaned.m3u'
+    }  
+]
+
+TIMEOUT_SECONDS = 4     # Max wait time before considering a stream dead
+MAX_WORKERS = 25        # Number of streams to test simultaneously in parallel
+
+def test_stream_url(url):
+    """Sends a lightweight HTTP request with a User-Agent to verify stream availability."""
+    if not url.lower().startswith('https://'):
+        return False
+
+    req = urllib.request.Request(
+        url,
+        headers={'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'}
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=TIMEOUT_SECONDS) as response:
+            return response.status in [200, 206, 301, 302]
+    except Exception:
+        return False
+
+def download_to_temp(url):
+    """Downloads a remote m3u file to a local temporary file path."""
+    try:
+        print(f"📥 Downloading remote source: {url}")
+        req = urllib.request.Request(
+            url,
+            headers={'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'}
+        )
+        with urllib.request.urlopen(req, timeout=10) as response:
+            content = response.read().decode('utf-8', errors='ignore')
+            
+        fd, temp_path = tempfile.mkstemp(suffix='.m3u')
+        os.close(fd)
+        with open(temp_path, 'w', encoding='utf-8') as f:
+            f.write(content)
+        return temp_path
+    except Exception as e:
+        print(f"❌ Failed to download {url}: {e}")
+        return None
+
+def parse_playlist_file(file_path):
+    """Parses an m3u file and returns a list of tuples: (extinf_line, url_line)"""
+    if not os.path.exists(file_path):
+        print(f"⚠️ Warning: File not found -> {file_path}")
+        return []
+
+    with open(file_path, 'r', encoding='utf-8', errors='ignore') as f:
+        lines = f.readlines()
+
+    entries = []
+    current_extinf = None
+    i = 0
+    
+    if lines and lines[0].strip().startswith('#EXTM3U'):
+        i = 1
+
+    while i < len(lines):
+        line = lines[i].strip()
+        if line.startswith('#EXTINF:'):
+            current_extinf = line
+            i += 1
+            while i < len(lines) and (lines[i].strip().startswith('#') or not lines[i].strip()):
+                i += 1
+            if i < len(lines):
+                url_line = lines[i].strip()
+                entries.append((current_extinf, url_line))
+        i += 1
+    return entries
+
+def process_playlist_target(target_item):
+    sources = target_item['sources']
+    cleaned_filename = target_item['cleaned_file']
+    
+    if isinstance(sources, str):
+        sources = [sources]
+
+    print(f"\n🔍 Processing target binding: {cleaned_filename} (Sources count: {len(sources)})")
+    
+    all_entries = []
+    temp_files_to_clean = []
+
+    # Step 1: Gather entries from all sources
+    for src in sources:
+        is_remote = src.lower().startswith(('http://', 'https://'))
+        target_path = src
+
+        if is_remote:
+            temp_path = download_to_temp(src)
+            if temp_path:
+                temp_files_to_clean.append(temp_path)
+                target_path = temp_path
+            else:
+                continue
+
+        entries = parse_playlist_file(target_path)
+        all_entries.extend(entries)
+
+    for tmp in temp_files_to_clean:
+        try:
+            os.remove(tmp)
+        except:
+            pass
+
+    # Step 2: Deduplicate and filter non-HTTPS before testing
+    unique_candidates = []
+    seen_urls = set()
+    skipped_http_count = 0
+    duplicate_count = 0
+
+    for extinf, url_line in all_entries:
+        if url_line in seen_urls:
+            duplicate_count += 1
+            continue
+        
+        seen_urls.add(url_line)
+
+        if not url_line.lower().startswith('https://'):
+            skipped_http_count += 1
+            continue
+
+        unique_candidates.append((extinf, url_line))
+
+    print(f"  -> Testing {len(unique_candidates)} unique HTTPS candidates using {MAX_WORKERS} concurrent threads...")
+
+    # Step 3: Test streams concurrently using ThreadPoolExecutor for speed
+    valid_entries = []
+
+    def test_worker(item):
+        extinf, url_line = item
+        if test_stream_url(url_line):
+            return (extinf, url_line)
+        return None
+
+    with ThreadPoolExecutor(max_workers=MAX_WORKERS) as executor:
+        futures = {executor.submit(test_worker, item): item for item in unique_candidates}
+        for future in as_completed(futures):
+            result = future.result()
+            if result:
+                valid_entries.append(result)
+
+    # Step 4: Format new lines content
+    new_lines = ['#EXTM3U\n']
+    for extinf, url_line in valid_entries:
+        if extinf:
+            new_lines.append(extinf + '\n')
+        new_lines.append(url_line + '\n')
+
+    # Step 5: Check if content changed compared to existing file (for UI update marker)
+    file_existed = os.path.exists(cleaned_filename)
+    is_updated = True
+    if file_existed:
+        with open(cleaned_filename, 'r', encoding='utf-8', errors='ignore') as f:
+            old_content = f.read()
+        new_content = ''.join(new_lines)
+        if old_content == new_content:
+            is_updated = False
+
+    # Write fresh cleaned file
+    with open(cleaned_filename, 'w', encoding='utf-8') as f:
+        f.writelines(new_lines)
+
+    print(f"✨ Saved {cleaned_filename}: Kept {len(valid_entries)} valid HTTPS streams (Skipped {skipped_http_count} HTTP, Ignored {duplicate_count} duplicates).\n")
+    return cleaned_filename, is_updated
+
+if __name__ == '__main__':
+    print("🚀 Starting High-Speed Multi-Source IPTV Sync & Validator...")
+    metadata = {}
+    for item in PLAYLISTS:
+        filename, updated = process_playlist_target(item)
+        metadata[filename] = updated
+
+    # Save metadata JSON so index.html can render update badges
+    with open('playlists_meta.json', 'w', encoding='utf-8') as meta_file:
+        json.dump(metadata, meta_file, indent=2)
+
+    print("🎉 All playlist targets processed and metadata generated successfully!")
