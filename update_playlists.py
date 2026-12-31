@@ -187,10 +187,10 @@ def process_playlist_target(target_item):
         except:
             pass
 
-    # Step 2: Deduplicate and filter non-HTTPS before testing
+    # Step 2: Deduplicate and track HTTP vs HTTPS origins
     unique_candidates = []
     seen_urls = set()
-    skipped_http_count = 0
+    original_http_map = {}  # Maps tested https URL back to its original http URL title/info
     duplicate_count = 0
 
     for extinf, url_line in all_entries:
@@ -200,16 +200,19 @@ def process_playlist_target(target_item):
         
         seen_urls.add(url_line)
 
-        if not url_line.lower().startswith('https://'):
-            skipped_http_count += 1
-            continue
+        lower_url = url_line.lower()
+        if lower_url.startswith('https://'):
+            unique_candidates.append((extinf, url_line))
+        elif lower_url.startswith('http://'):
+            upgraded_url = 'https://' + url_line[7:]
+            original_http_map[upgraded_url] = url_line
+            unique_candidates.append((extinf, upgraded_url))
 
-        unique_candidates.append((extinf, url_line))
-
-    print(f"  -> Testing {len(unique_candidates)} unique HTTPS candidates using {MAX_WORKERS} concurrent threads...")
+    print(f"  -> Testing {len(unique_candidates)} candidates using {MAX_WORKERS} concurrent threads...")
 
     # Step 3: Test streams concurrently using ThreadPoolExecutor for speed
     valid_entries = []
+    upgraded_successful_http = []
 
     def test_worker(item):
         extinf, url_line = item
@@ -222,7 +225,11 @@ def process_playlist_target(target_item):
         for future in as_completed(futures):
             result = future.result()
             if result:
-                valid_entries.append(result)
+                extinf, url_line = result
+                valid_entries.append((extinf, url_line))
+                # Check if this valid entry originated from an HTTP link
+                if url_line in original_http_map:
+                    upgraded_successful_http.append((original_http_map[url_line], url_line, extinf))
 
     # Step 4: Format new lines content
     new_lines = ['#EXTM3U\n']
@@ -231,7 +238,7 @@ def process_playlist_target(target_item):
             new_lines.append(extinf + '\n')
         new_lines.append(url_line + '\n')
 
-    # Step 5: Check if content changed compared to existing file (for UI update marker)
+    # Step 5: Check if content changed compared to existing file
     file_existed = os.path.exists(cleaned_filename)
     is_updated = True
     if file_existed:
@@ -245,18 +252,44 @@ def process_playlist_target(target_item):
     with open(cleaned_filename, 'w', encoding='utf-8') as f:
         f.writelines(new_lines)
 
-    print(f"✨ Saved {cleaned_filename}: Kept {len(valid_entries)} valid HTTPS streams (Skipped {skipped_http_count} HTTP, Ignored {duplicate_count} duplicates).\n")
-    return cleaned_filename, is_updated
+    print(f"✨ Saved {cleaned_filename}: Kept {len(valid_entries)} valid streams (Successfully upgraded {len(upgraded_successful_http)} HTTP links to HTTPS).\n")
+    return cleaned_filename, is_updated, upgraded_successful_http
 
 if __name__ == '__main__':
     print("🚀 Starting High-Speed Multi-Source IPTV Sync & Validator...")
     metadata = {}
+    all_successful_upgrades = []
+
     for item in PLAYLISTS:
-        filename, updated = process_playlist_target(item)
+        filename, updated, upgrades = process_playlist_target(item)
         metadata[filename] = updated
+        if upgrades:
+            all_successful_upgrades.append({
+                'playlist': filename,
+                'upgrades': upgrades
+            })
 
     # Save metadata JSON so index.html can render update badges
     with open('playlists_meta.json', 'w', encoding='utf-8') as meta_file:
         json.dump(metadata, meta_file, indent=2)
 
     print("🎉 All playlist targets processed and metadata generated successfully!")
+
+    # Final summary list of HTTP links that successfully supported HTTPS
+    print("\n" + "="*70)
+    print("📋 SUMMARY REPORT: HTTP LINKS THAT SUCCESSFULLY SUPPORT HTTPS")
+    print("="*70)
+    
+    total_upgraded_count = 0
+    for block in all_successful_upgrades:
+        print(f"\n📁 Playlist Target: {block['playlist']}")
+        for orig_http, new_https, extinf in block['upgrades']:
+            total_upgraded_count += 1
+            channel_name = extinf.split(',')[-1].strip() if extinf else "Unknown Channel"
+            print(f"  • Channel: {channel_name}")
+            print(f"    Original HTTP: {orig_http}")
+            print(f"    Upgraded HTTPS: {new_https}")
+
+    print("\n" + "="*70)
+    print(f"✨ Total HTTP links rescued & verified working over HTTPS: {total_upgraded_count}")
+    print("="*70)
